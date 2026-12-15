@@ -1,0 +1,20 @@
+{
+  "name": "math461-practical-notebook",
+  "version": "1.0.0",
+  "description": "Interactive notebook for MATH 461",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "author": "Zikra Haroon",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource-variable/mona-sans": "^5.3.1",
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
+    "@fontsource/stix-two-text": "^5.3.1",
+    "katex": "^0.19.1",
+    "papaparse": "^5.7.2"
+  }
+}
