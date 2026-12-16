@@ -29,18 +29,20 @@ Every section of the competition guide is in the **Menu** button.
 | `src/tools.js`, `src/bench.js` | The tools, and the comparison workbench |
 | `src/pages.js` | Topics, laboratories, practice, data, applications, about, menu |
 | `src/project.js`, `src/app.js` | Project, home, experiments and navigation |
-| `src/me.js` | Roll number and own contributions |
+| `src/me.js` | Roll number |
 | `data/` | The five datasets, the stored Python output and the scikit-learn values |
 | `reference.py` | Trains scikit-learn on the same rows |
 
 ## Change something
 1. Install Node.js, then run `npm install` in this folder.
-2. Edit a file in `src/`. The roll number and the list of own contributions are in `src/me.js`.
+2. Edit a file in `src/`. The roll number is in `src/me.js`.
 3. Run `node build.mjs`. It writes a new `index.html` and `tests.html`.
 
 To repeat the scikit-learn comparison: `node tests/study.js`, then `python3 reference.py`, then `node build.mjs`. This needs Python with pandas and scikit-learn.
 
 To run the Python programs again and store what they print: `node tests/python.js`. To print the comparisons without a browser: `node tests/bench.js`.
+
+The source is formatted with [Prettier](https://prettier.io); the settings are in `.prettierrc`. Start reading with `src/ml.js` (the algorithms) and `src/app.js` (navigation).
 
 Always change the files in `src/` and build, not `index.html` itself: the next build would overwrite it.
 
@@ -56,7 +58,20 @@ Always change the files in `src/` and build, not `index.html` itself: the next b
 - The bead scenes need WebGL, which every current browser has. Without it the text and figures still work.
 
 ## AI use
-This site was developed with AI assistance. Claude (Anthropic) wrote most of the code and drafted most of the text from the author's instructions. The author's own contributions, and how the result was checked, are on the About page (`#/about`).
+This site was developed with AI assistance. Claude (Anthropic) wrote most of the code and drafted most of the text from the author's instructions.
+
+**The author's own contribution**
+- Chose the project, the visual direction and the reference for it, and set what each version had to achieve.
+- Reviewed every version. Rejected the first design as too plain, and decided what to remove and what to add.
+- Checked the site against the competition guide and had the missing sections, tools and datasets added.
+- Publishes and maintains the website and its repository.
+
+**How the result was checked**
+- 44 automatic tests cover the worked examples of the course, gradients against finite differences, solver conditions and edge cases. Open `tests.html` to repeat them.
+- The algorithms were compared with scikit-learn on the same rows. Exact methods agree to four decimals; methods with random draws are close but not equal.
+- All 19 Python examples were run, and the output shown on the site is what they printed.
+
+Everything on the site is a teaching version, not a production system.
 
 ## Data
 All from the UCI Machine Learning Repository, CC BY 4.0.
@@ -75,3 +90,12 @@ The files came from public copies, not from UCI directly. Row counts, class coun
 - Course order and notation follow the MATH 461 Machine Learning Studio prototype by Prof. Dr. Imran Javaid.
 - Libraries: KaTeX (MIT) and Papa Parse (MIT). Fonts: Mona Sans and STIX Two Text (SIL OFL).
 - The visual approach was inspired by the gallery at motionin.design. No code, images or text were taken from it.
+- Thanks to Prof. Dr. Imran Javaid, and to the people who collected and shared the data.
+
+## Main references
+Each experiment also ends with its own reading.
+- G. James, D. Witten, T. Hastie, R. Tibshirani, *An Introduction to Statistical Learning*.
+- T. Hastie, R. Tibshirani, J. Friedman, *The Elements of Statistical Learning*.
+- C. Bishop, *Pattern Recognition and Machine Learning*.
+- S. Boyd, L. Vandenberghe, *Convex Optimization*.
+- The scikit-learn user guide.
