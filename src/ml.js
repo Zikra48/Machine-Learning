@@ -213,6 +213,19 @@ function naiveBayesFit(X, y, { smoothing = 1e-9, prior = null } = {}) {
   return { cls, logLik, joint, score: x => joint(x, 1) - joint(x, 0), proba(x) { return sigmoid(this.score(x)); } };
 }
 
+/* ---------- text: words, then multinomial naive Bayes ---------- */
+function tokenise(text) { // each piece keeps its place in the message, so the page can colour it
+  const out = [], re = /(?:https?:\/\/|www\.)\S+|&\w+;|[£$€]|\d[\d -]{4,}\d|\d+|[a-z]+(?:'[a-z]+)*/gi, s = text.replace(/’/g, "'"); let m;
+  while ((m = re.exec(s))) { const w = m[0].toLowerCase(); if (w[0] === '&') continue; out.push({ at: m.index, end: m.index + w.length, word: /^(http|www\.)/.test(w) ? '<link>' : /[£$€]/.test(w) ? '<money>' : /^\d/.test(w) ? (w.replace(/\D/g, '').length > 4 ? '<long-number>' : '<number>') : w }); }
+  return out;
+}
+function textFit(docs, y, V, alpha = 1) { // docs: lists of word numbers below V
+  const n = [0, 1].map(() => new Float64Array(V)), T = [0, 0], N = [0, 0]; docs.forEach((d, i) => { const c = y[i]; N[c]++; for (const w of d) { n[c][w]++; T[c]++; } });
+  const bias = Math.log(N[1] / N[0]), w = Float64Array.from({ length: V }, (_, j) => Math.log((n[1][j] + alpha) / (T[1] + alpha * V)) - Math.log((n[0][j] + alpha) / (T[0] + alpha * V)));
+  const score = d => { let s = bias; for (const j of d) s += w[j]; return s; };
+  return { bias, w, n, score, proba: d => sigmoid(score(d)) };
+}
+
 /* ---------- support vector machine, solved in the dual by SMO ---------- */
 const kernels = { linear: () => dot, rbf: g => (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) ** 2; return Math.exp(-g * s); } };
 function svmFit(X, y01, { C = 1, kernel = 'linear', gamma = 1, tol = 1e-3, maxIter = 20000, record = 0 } = {}) {
@@ -246,7 +259,7 @@ function svmFit(X, y01, { C = 1, kernel = 'linear', gamma = 1, tol = 1e-3, maxIt
 }
 
 /* ---------- decision tree and random forest ---------- */
-const impurity = { gini: p => 2 * p * (1 - p), entropy: p => (p > 0 ? -p * Math.log2(p) : 0) + (p < 1 ? -(1 - p) * Math.log2(1 - p) : 0) };
+const impurity = { mse: m => -m * m, /* the mean of y² is the same before and after a cut, so it cancels in the gain */ gini: p => 2 * p * (1 - p), entropy: p => (p > 0 ? -p * Math.log2(p) : 0) + (p < 1 ? -(1 - p) * Math.log2(1 - p) : 0) };
 function treeFit(X, y, { depth = 3, minLeaf = 1, criterion = 'gini', features = null, random = null, onScan = null, onSplit = null, idx = null } = {}) {
   const I = impurity[criterion], d = X[0].length; let count = 0;
   const grow = (rows, level, box) => {
@@ -430,7 +443,7 @@ function iou(a, b) { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.
 function nms(boxes, limit) { const keep = []; for (const b of [...boxes].sort((p, q) => q.s - p.s)) { const by = keep.find(k => iou(k, b) > limit); if (!by) keep.push(b); } return keep; }
 
 return { rng, gauss, shuffle, range, sum, mean, sd, dot, norm, transpose, matvec, colMeans, dist, solve, covariance, eigSym, augment, halfMSE, halfMSEGrad, gradientDescent, leastSquares, polyRow, polyFit, polyEval,
-  sigmoid, softplus, crossEntropy, crossEntropyGrad, logisticFit, knnFit, naiveBayesFit, kernels, svmFit, impurity, treeFit, forestFit, pcaFit, pairwise, neighbourGraph, dijkstra, classicalMDS, isomap, lle,
+  sigmoid, softplus, crossEntropy, crossEntropyGrad, logisticFit, knnFit, naiveBayesFit, tokenise, textFit, kernels, svmFit, impurity, treeFit, forestFit, pcaFit, pairwise, neighbourGraph, dijkstra, classicalMDS, isomap, lle,
   inertia, nearest, kmeansInit, kmeansFit, silhouette, optimisers, optimise, confusion, scores, rankCurve, rocAuc, averagePrecision, stratifiedSplit, stratifiedFolds, prepFit, prepRow, hog, iou, nms };
 })();
 if (typeof module !== 'undefined') module.exports = ML;

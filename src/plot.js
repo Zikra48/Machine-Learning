@@ -117,13 +117,14 @@ class Plot {
   }
   /* ---------- 3D: painter's algorithm ---------- */
   space(b, { scale = 1, cy = .55 } = {}) {
-    this.used3d = true; if (this.thumb) scale *= 1.45; const { az, el } = this.cam, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), S = Math.min(b[2] - b[0], (b[3] - b[1]) * 1.1) / 7.4 * scale, cx = (b[0] + b[2]) / 2, y0 = mix(b[1], b[3], cy), items = [], g = this.g;
+    this.used3d = true; if (this.thumb) scale *= 1.45; scale *= this.cam.zoom || 1; const { az, el } = this.cam, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), S = Math.min(b[2] - b[0], (b[3] - b[1]) * 1.1) / 7.4 * scale, cx = (b[0] + b[2]) / 2, y0 = mix(b[1], b[3], cy), items = [], g = this.g;
     const P = (x, y, z) => { const u = x * ca - y * sa, d = x * sa + y * ca, dep = -d * ce + z * se, k = 16 / (16 - dep); return [cx + u * S * k, y0 - (z * ce + d * se) * S * k, dep]; };
     const self = {
       P, face: (pts, o) => { const q = pts.map(p => P(...p)); items.push([ML.mean(q.map(p => p[2])) + (o.bias || 0), () => this.line(q, { w: .6, close: true, ...o })]); },
       seg: (a, c, o = {}) => { const p = P(...a), q = P(...c); items.push([(p[2] + q[2]) / 2 + (o.bias || .02), () => this.line([p, q], o)]); },
       path: (pts, o = {}) => { for (let i = 1; i < pts.length; i++) self.seg(pts[i - 1], pts[i], o); },
       dot: (p, o = {}) => { const q = P(...p); items.push([q[2] + (o.bias || .05), () => this.dot(q[0], q[1], o)]); },
+      glyph: (p, s, { alpha = 1, ...o } = {}) => { const q = P(...p); items.push([q[2], () => { g.globalAlpha = alpha; this.text(s, q[0], q[1], { align: 'center', ...o }); g.globalAlpha = 1; }]); },
       label: (p, s, o = {}) => { const q = P(...p); items.push([99, () => this.text(s, q[0], q[1], { align: 'center', halo: true, ...o })]); },
       surface: (f, r = 3, n = 18, o = {}) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = k => -r + 2 * r * k / n, c = [[x(i), x(j)], [x(i + 1), x(j)], [x(i + 1), x(j + 1)], [x(i), x(j + 1)]].map(([a, b]) => [a, b, f(a, b)]), z = ML.mean(c.map(p => p[2])); if (c.every(p => Number.isFinite(p[2]) && p[2] <= (o.top ?? 99))) { const dx = c[1][2] - c[0][2], dy = c[3][2] - c[0][2], L = clamp(.5 + .9 * (-dx * .5 - dy * .3), 0, 1), q = o.flat ? this.ink(o.fill || 'blue') : hexmix(hexmix(heat(Math.sqrt(clamp(z / (o.hi || 3.4), 0, 1))), '#000000', .16 * (1 - L)), '#ffffff', .22 * L); self.face(c, { ink: q, alpha: o.flat ? .3 : 1, fill: q, fa: o.flat ? .12 : .93, w: .8, bias: -.05 }); } } },
       frame: (r = 3, z0 = 0, z1 = 3, l = ['', '', '']) => { const o = { ink: 'pencil', w: 1, alpha: .5, bias: -50 }; self.seg([-r, -r, z0], [r, -r, z0], o); self.seg([-r, -r, z0], [-r, r, z0], o); self.seg([-r, -r, z0], [-r, -r, z1], o); self.seg([r, -r, z0], [r, r, z0], o); self.seg([-r, r, z0], [r, r, z0], o); self.label([0, -r - .6, z0], l[0], { size: 13 }); self.label([-r - .6, 0, z0], l[1], { size: 13 }); self.label([-r, -r, z1 + .3], l[2], { size: 13 }); },

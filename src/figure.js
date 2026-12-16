@@ -10,7 +10,7 @@ class Figure {
   constructor(el, labs, { onhi = () => {}, bare = false } = {}) {
     Object.assign(this, { el, labs, onhi, bare, hover: null, scrollTerm: null, raf: 0, states: [] });
     el.innerHTML = `${labs.length > 1 ? `<div class="figs" role="tablist" aria-label="Figures">${labs.map((l, i) => `<button role="tab" data-i="${i}">Figure ${i + 1}. ${esc(l.title)}</button>`).join('')}</div>` : ''}
-      <div class="stage"><canvas tabindex="0" role="img"></canvas></div><div class="live" aria-hidden="true"></div><div class="key" aria-label="Parts of the figure"></div>
+      <div class="stage"><canvas tabindex="0" role="img"></canvas><div class="zoom" role="group" aria-label="Zoom"><button data-z="1.25" aria-label="Zoom in">+</button><button data-z=".8" aria-label="Zoom out">−</button><button data-z="0" class="fit">Reset view</button></div></div><div class="live" aria-hidden="true"></div><div class="key" aria-label="Parts of the figure"></div>
       <p class="say" aria-live="polite"></p>
       <div class="transport" ${bare ? 'hidden' : ''}><button class="btn main" data-a="play">Play</button><button class="btn" data-a="back">Back</button><button class="btn" data-a="step">Step</button><button class="btn reset" data-a="reset">Reset</button><input type="range" data-a="scrub" min="0" step="any" aria-label="Position in the algorithm's history"><select data-a="speed" aria-label="Speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><button class="btn more" data-a="more" aria-expanded="false">Controls</button></div>
       <div class="params"></div><div class="read" ${bare ? 'hidden' : ''}></div>`;
@@ -20,6 +20,7 @@ class Figure {
     on('play', () => this.play(!this.playing)); on('step', () => { this.play(false); this.go(Math.floor(this.t + 1e-6) + 1); }); on('back', () => { this.play(false); this.go(Math.ceil(this.t - 1e-6) - 1); });
     on('reset', () => { this.play(false); this.states[this.i] = null; this.show(this.i); }); on('scrub', e => { this.play(false); this.go(+e.target.value); }); on('speed', e => { this.speed = +e.target.value; });
     on('more', e => { const o = el.closest('.left')?.classList.toggle('open'); e.target.setAttribute('aria-expanded', !!o); e.target.textContent = o ? 'Pin figure' : 'Controls'; this.draw(); });
+    $$('.zoom button', el).forEach(b => b.onclick = () => this.zoom(+b.dataset.z));
     this.speed = 1; this.pointer(); this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(this.canvas); this.show(0);
   }
   get lab() { return this.labs[this.i]; }
@@ -27,13 +28,14 @@ class Figure {
     this.play(false); this.i = i; const lab = this.lab; this.hover = null;
     if (!this.states[i]) { const p = {}; (lab.params || []).forEach(d => { p[d.id] = d.value; }); this.states[i] = { p, t: 0, cam: { az: -.7, el: .5, ...lab.cam }, mem: {} }; }
     $$('.figs button', this.el).forEach((b, j) => b.setAttribute('aria-selected', j === i)); this.plot.cam = this.st.cam; this.plot.cache.clear();
-    this.canvas.classList.toggle('scrolls', !lab.three && !lab.drags);
+    this.canvas.classList.toggle('scrolls', !lab.three && !lab.drags); this.q('.zoom').hidden = !lab.three;
     this.q('.params').innerHTML = (lab.params || []).map(d => d.options ? `<label>${d.label}<select data-p="${d.id}">${d.options.map(o => `<option${o === this.st.p[d.id] ? ' selected' : ''}>${o}</option>`).join('')}</select></label>` : `<label>${d.label}<output data-o="${d.id}">${(d.fmt || fmt)(this.st.p[d.id])}</output><input type="range" data-p="${d.id}" min="${d.min}" max="${d.max}" step="${d.step}" value="${this.st.p[d.id]}"></label>`).join('');
     $$('[data-p]', this.el).forEach(e => e.addEventListener('input', () => this.set(e.dataset.p, e.type === 'range' ? +e.value : e.value, true)));
     this.q('.key').innerHTML = (lab.terms || []).map(([k, l, c, dash]) => `<button data-k="${k}"><i style="border-color:${c?.[0] === '#' ? c : `var(--${c || 'pencil'})`};${dash ? 'border-style:dashed' : ''}"></i>${l}</button>`).join('');
     $$('.key button', this.el).forEach(b => { const s = k => () => { this.hover = k; this.draw(); this.onhi(this.term); }; b.onpointerenter = b.onfocus = s(b.dataset.k); b.onpointerleave = b.onblur = s(null); });
     this.run(); if (REDUCED.matches) this.go(this.N - 1); else if (this.st.t === 0 && lab.open) this.go(lab.open * (this.N - 1)); else this.draw();
   }
+  zoom(f) { const c = this.st.cam; if (f) c.zoom = clamp((c.zoom || 1) * f, .5, 5); else Object.assign(c, { az: -.7, el: .5, zoom: 1, ...this.lab.cam }); this.draw(); }
   get st() { return this.states[this.i]; } get t() { return this.st.t; }
   get term() { return this.hover || this.scrollTerm; }
   set(k, v, fromUI) {
@@ -62,7 +64,7 @@ class Figure {
     const pl = this.plot; pl.hi = this.term; pl.begin();
     if (this.error) pl.text(this.error, 20, pl.H / 2, { ink: 'red', size: 16 });
     else { try { this.lab.draw(pl, this.s, this.st.p, this.t, { key: this.ver, mem: this.st.mem, fig: this }); } catch (e) { console.error(this.lab.title, e); } }
-    if (this.lab.three && !this.error) pl.text('Drag to turn', pl.W - 10, pl.H - 10, { align: 'right', size: 12, ink: 'faint' });
+    if (this.lab.three && !this.error) pl.text(pl.small ? 'Drag to turn, pinch to zoom' : document.activeElement === this.canvas ? 'Scroll to zoom' : 'Drag to turn, click then scroll to zoom', pl.W - 14, pl.small ? 16 : pl.H - 14, { align: 'right', size: 12, ink: 'faint' });
     this.q('[data-a=scrub]').value = this.t;
     if (this.s) {
       const r = this.lab.read ? this.lab.read(this.s, this.st.p, this.t) : [], h = r.map(([l, v, c]) => `<span class="${c || ''}">${l} <b>${typeof v === 'number' ? fmt(v) : v}</b></span>`).join(''); if (h !== this.lastRead) this.q('.read').innerHTML = this.lastRead = h;
@@ -75,13 +77,15 @@ class Figure {
   talk() { const s = this.error || (this.lab.say && this.s ? this.lab.say(this.s, this.st.p, this.t) : ''), e = this.q('.say'); if (e.textContent !== s) { e.textContent = s; this.canvas.setAttribute('aria-label', this.lab.title + '. ' + s); } }
   snapshot() { return { figure: this.lab.title, params: Object.fromEntries((this.lab.params || []).map(d => [d.label.replace(/<[^>]+>/g, ''), this.st.p[d.id]])), results: Object.fromEntries((this.s && this.lab.read ? this.lab.read(this.s, this.st.p, this.t) : []).map(r => [r[0], r[1]])) }; }
   pointer() {
-    const c = this.canvas; let d = null; const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const c = this.canvas, touch = new Map(); let d = null, gap = 0; const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const near = ([x, y], m) => (this.plot.handles || []).map(h => ({ h, d: Math.hypot(h.x - x, h.y - y) })).filter(o => o.d < m).sort((a, b) => a.d - b.d)[0]?.h;
-    c.addEventListener('pointerdown', e => { const p = at(e), h = near(p, e.pointerType === 'touch' ? 34 : 20); if (h) { d = { fn: h.fn }; this.canvas.setPointerCapture(e.pointerId); e.preventDefault(); } else if (this.lab.three) { d = { cam: p }; c.setPointerCapture(e.pointerId); } else if (this.lab.click) { this.lab.click(this.plot, this.s, this.st.p, p, this); } });
-    c.addEventListener('pointermove', e => { const p = at(e); if (!d) { c.style.cursor = near(p, 20) ? 'grab' : this.lab.three ? 'move' : 'default'; return; } if (d.fn) { d.fn(...p, this); this.draw(); } else { this.plot.cam.az += (p[0] - d.cam[0]) * .008; this.plot.cam.el = clamp(this.plot.cam.el + (p[1] - d.cam[1]) * .008, -.2, 1.5); d.cam = p; this.draw(); } });
-    const up = () => { d = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    const spread = () => { const [a, b] = [...touch.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    c.addEventListener('wheel', e => { if (!this.lab.three || !e.ctrlKey && document.activeElement !== c) return; e.preventDefault(); this.zoom(Math.exp(-clamp(e.deltaY, -120, 120) * .0022)); }, { passive: false }); c.addEventListener('focus', () => this.draw()); c.addEventListener('blur', () => this.draw());
+    c.addEventListener('pointerdown', e => { const p = at(e), h = near(p, e.pointerType === 'touch' ? 34 : 20); if (h) { d = { fn: h.fn }; this.canvas.setPointerCapture(e.pointerId); e.preventDefault(); } else if (this.lab.three) { d = { cam: p }; c.setPointerCapture(e.pointerId); touch.set(e.pointerId, p); if (touch.size === 2) gap = spread(); } else if (this.lab.click) { this.lab.click(this.plot, this.s, this.st.p, p, this); } });
+    c.addEventListener('pointermove', e => { const p = at(e); if (touch.has(e.pointerId)) touch.set(e.pointerId, p); if (touch.size === 2) { const n = spread(); if (gap > 0) this.zoom(n / gap); gap = n; if (d) d.cam = p; return; } if (!d) { c.style.cursor = near(p, 20) ? 'grab' : this.lab.three ? 'move' : 'default'; return; } if (d.fn) { d.fn(...p, this); this.draw(); } else { this.plot.cam.az += (p[0] - d.cam[0]) * .008; this.plot.cam.el = clamp(this.plot.cam.el + (p[1] - d.cam[1]) * .008, -.2, 1.5); d.cam = p; this.draw(); } });
+    const up = e => { touch.delete(e.pointerId); const [left] = touch.values(); d = left ? { cam: left } : null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('keydown', e => {
-      const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (e.key === ' ') { e.preventDefault(); this.play(!this.playing); return; } if (!k) return; e.preventDefault();
+      if (this.lab.three && /^[+=\-_0]$/.test(e.key)) { e.preventDefault(); this.zoom(e.key === '0' ? 0 : /[+=]/.test(e.key) ? 1.25 : .8); return; } const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (e.key === ' ') { e.preventDefault(); this.play(!this.playing); return; } if (!k) return; e.preventDefault();
       if (this.lab.three) { this.plot.cam.az += k[0] * .12; this.plot.cam.el = clamp(this.plot.cam.el + k[1] * .1, -.2, 1.5); this.draw(); } else if (k[0]) { this.play(false); this.go(Math.round(this.t) + k[0]); } else if (this.plot.handles.length) { const h = this.plot.handles[0]; h.fn(h.x, h.y - k[1] * 8, this); this.draw(); }
     });
   }

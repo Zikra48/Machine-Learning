@@ -36,4 +36,17 @@ out = dict(sklearn=sklearn.__version__, n_train=len(y), n_val=len(yv), split={k:
            logit=[float(logit.intercept_[0]), *logit.coef_[0].tolist()], svm_b=float(svm.intercept_[0]),
            auc={k: float(roc_auc_score(yv, s)) for k, s in models.items()}, ap={k: float(average_precision_score(yv, s)) for k, s in models.items()},
            pca=PCA().fit(X).explained_variance_[:3].tolist(), kmeans=float(KMeans(3, init=X[:3], n_init=1, max_iter=300, tol=0, algorithm="lloyd").fit(X).inertia_))
+# The other real datasets: house prices, spam, digits
+from sklearn.linear_model import LinearRegression
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeRegressor
+h = pd.read_csv("data/houses.csv"); H = np.c_[h.age, np.log(h.mrt), h.stores, h.lat, h.lon]; odd = np.arange(len(h)) % 5 == 0
+mae = lambda m: float(np.abs(m.fit(H[~odd], h.price[~odd]).predict(H[odd]) - h.price[odd]).mean())
+L = open("data/spam.txt", encoding="utf8").read().split("\n"); S = np.zeros((len(L) - 1, len(L[0].split()))); t = np.array([int(l[0]) for l in L[1:]])
+for i, l in enumerate(L[1:]):
+    for w in l[2:].split(): S[i, int(w, 36)] += 1
+k = np.arange(len(t)) % 5 == 0; nb = MultinomialNB().fit(S[~k], t[~k]); lod = np.diff(nb.predict_joint_log_proba(S[k]), axis=1)[:, 0]
+D = [l for l in open("data/digits.txt").read().split("\n") if l]; P = np.array([[int(c, 17) for c in l[1:]] for l in D], float); g = np.array([int(l[0]) for l in D]); q = np.arange(len(g)) % 5 == 0
+out["more"] = dict(house_linear=mae(LinearRegression()), house_tree=mae(DecisionTreeRegressor(max_depth=4, min_samples_leaf=5, random_state=0)), spam_auc=float(roc_auc_score(t[k], lod)), spam_max=float(lod.max()), digits=float(KNeighborsClassifier(5, algorithm="brute").fit(P[~q], g[~q]).score(P[q], g[q])), digits_pca=PCA().fit(P).explained_variance_[0].item())
 json.dump(out, open("data/reference.json", "w")); print({k: out[k] for k in ("sklearn", "auc", "ap", "pca", "kmeans")})

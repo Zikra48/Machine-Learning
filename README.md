@@ -1,15 +1,19 @@
 # MATH 461: Machines learn by being wrong
 
-An interactive website for MATH 461, Fundamentals of Machine Learning (BS Mathematics VII, Fall 2026), by Zikra Haroon, roll number [ROLL NO.].
+An interactive website for MATH 461, Fundamentals of Machine Learning (BS Mathematics VII, Fall 2026), by Zikra Haroon, CASPAM, Bahauddin Zakariya University.
 
 **To use it, open `index.html`.** It works offline: no server, account or installation. To publish it, upload that one file to GitHub Pages.
 
 ## What is in it
-- **Home:** 9,000 beads fly between six shapes as you scroll. Move the cursor to push them, click to scatter them.
-- **19 experiments:** a bead scene, then a laboratory with live figures (34 in all), derivations, practice and a quiz.
+- **19 experiments:** a bead scene, then a laboratory with live figures, derivations, a worked example, a what-if question, evaluation, limits, practice and a quiz. 40 figures in all: 30 flat and 10 in three dimensions that turn and zoom.
+- **Six tools:** spam checker, house price estimator, customer segments, digit studio, early warning for students, and a model workbench.
 - **Project:** 649 real student records, seven models, a line you drag to decide who gets help, and a sealed test set.
+- **Comparisons:** house prices, spam, digits and students, each with the same folds for every model.
+- **Five real datasets**, 77 practice questions and 19 Python programs with their output.
 
-`tests.html` is a separate page for you and the examiner. It runs 40 automatic tests and compares our code with scikit-learn.
+Every section of the competition guide is in the **Menu** button.
+
+`tests.html` is a separate page. It runs 44 automatic tests and compares our code with scikit-learn.
 
 ## Files
 | File | Purpose |
@@ -20,19 +24,25 @@ An interactive website for MATH 461, Fundamentals of Machine Learning (BS Mathem
 | `src/study.js` | The held-out study used by the project |
 | `src/beads.js` | The WebGL bead scenes, their shapes and colours |
 | `src/plot.js`, `src/figure.js` | Drawing tools, figure controls, gallery posters |
-| `src/labs1.js`, `src/labs2.js` | The 34 figures |
-| `src/content.js` | The text of the experiments |
-| `src/project.js`, `src/app.js` | Project, home and navigation |
+| `src/labs1.js`, `src/labs2.js` | The 40 figures |
+| `src/content.js`, `src/python.js` | The text of the experiments, the Python programs |
+| `src/tools.js`, `src/bench.js` | The tools, and the comparison workbench |
+| `src/pages.js` | Topics, laboratories, practice, data, applications, about, menu |
+| `src/project.js`, `src/app.js` | Project, home, experiments and navigation |
+| `src/me.js` | Roll number and own contributions |
+| `data/` | The five datasets, the stored Python output and the scikit-learn values |
 | `reference.py` | Trains scikit-learn on the same rows |
 
 ## Change something
 1. Install Node.js, then run `npm install` in this folder.
-2. Edit a file in `src/`. Your roll number is in `src/app.js`; search for `[ROLL NO.]`.
+2. Edit a file in `src/`. The roll number and the list of own contributions are in `src/me.js`.
 3. Run `node build.mjs`. It writes a new `index.html` and `tests.html`.
 
 To repeat the scikit-learn comparison: `node tests/study.js`, then `python3 reference.py`, then `node build.mjs`. This needs Python with pandas and scikit-learn.
 
-If you only want to change the roll number, you can search for `[ROLL NO.]` in `index.html` in a text editor and replace it there.
+To run the Python programs again and store what they print: `node tests/python.js`. To print the comparisons without a browser: `node tests/bench.js`.
+
+Always change the files in `src/` and build, not `index.html` itself: the next build would overwrite it.
 
 ## Method
 - Rows are split 60/20/20 with the same share at risk in each part (seed 461). Preprocessing is learned from training rows only. Settings and thresholds are chosen on validation rows. The test rows are scored once, after a button is pressed.
@@ -45,8 +55,23 @@ If you only want to change the roll number, you can search for `[ROLL NO.]` in `
 - The face detector was trained on cartoons drawn by code, at one size. It is a demonstration.
 - The bead scenes need WebGL, which every current browser has. Without it the text and figures still work.
 
+## AI use
+This site was developed with AI assistance. Claude (Anthropic) wrote most of the code and drafted most of the text from the author's instructions. The author's own contributions, and how the result was checked, are on the About page (`#/about`).
+
+## Data
+All from the UCI Machine Learning Repository, CC BY 4.0.
+
+| File | Source | Changes |
+|---|---|---|
+| `student-por.csv` | Cortez and Silva (2008), Student Performance, doi 10.24432/C5TG7T | none |
+| `spam.txt` | Almeida and Gómez Hidalgo (2011), SMS Spam Collection | repeated messages removed; word lists only, so no message or phone number can be read (`data/prepare-spam.mjs`) |
+| `houses.csv` | Yeh (2018), Real Estate Valuation, doi 10.24432/C5J30W | columns renamed |
+| `customers.csv` | Cardoso (2014), Wholesale Customers | codes replaced by names |
+| `digits.txt` | Alpaydin and Kaynak (1998), Optical Recognition of Handwritten Digits, doi 10.24432/C50P49 | the 1,797 test digits, one character per ink level |
+
+The files came from public copies, not from UCI directly. Row counts, class counts and averages were checked against the figures UCI publishes.
+
 ## Credits
-- Data: P. Cortez and A. Silva (2008), Student Performance, UCI Machine Learning Repository, doi 10.24432/C5TG7T, CC BY 4.0. The file was taken from a public GitHub copy and checked: 649 rows, 33 columns, no missing values.
 - Course order and notation follow the MATH 461 Machine Learning Studio prototype by Prof. Dr. Imran Javaid.
 - Libraries: KaTeX (MIT) and Papa Parse (MIT). Fonts: Mona Sans and STIX Two Text (SIL OFL).
 - The visual approach was inspired by the gallery at motionin.design. No code, images or text were taken from it.

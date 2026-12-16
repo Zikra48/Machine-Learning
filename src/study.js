@@ -34,6 +34,6 @@ const Study = (() => {
     return { split: { tr, va, te }, yv, models, plan: P.plan, names: P.names, beta, waiting, n: rows.length };
   }
   const test = () => { const S = kept.P.transform(pick(kept.rows, kept.te)); return { yt: pick(kept.y, kept.te), scores: Object.fromEntries(Object.entries(kept.models).map(([k, s]) => [k, S.map(s)])) }; };
-  return { MODELS, fit, test, crossValidate, handle: (cmd, a, p) => cmd === 'fit' ? fit(a, p) : test() };
+  return { MODELS, fit, test, crossValidate, handle: (cmd, a, p) => cmd === 'fit' ? fit(a, p) : cmd === 'bench' ? Bench.run(a, p) : test() };
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && typeof document === 'undefined') onmessage = e => { try { postMessage({ done: Study.handle(e.data.cmd, e.data.args, (name, f) => postMessage({ name, f })) }); } catch (x) { postMessage({ error: x.message }); } };

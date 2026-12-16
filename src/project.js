@@ -8,11 +8,11 @@ const ABOUT = { school: 'School: GP (Gabriel Pereira) or MS (Mousinho da Silveir
 
 /* Runs in a worker made from the page's own source, or on the page if the browser refuses. */
 const Runner = {
-  start(args, onstep) {
-    const local = () => new Promise((ok, no) => setTimeout(() => { try { const d = Study.handle('fit', args); Runner.call = c => Promise.resolve(Study.handle(c)); ok(d); } catch (e) { no(e); } }, 40));
-    this.w?.terminate(); let w; try { w = new Worker(URL.createObjectURL(new Blob([$('#src-ml').textContent + '\n' + $('#src-study').textContent], { type: 'text/javascript' }))); } catch { return local(); }
+  start(args, onstep, cmd = 'fit') {
+    const local = () => new Promise((ok, no) => setTimeout(() => { try { const d = Study.handle(cmd, args); this.call = c => Promise.resolve(Study.handle(c)); ok(d); } catch (e) { no(e); } }, 40));
+    this.w?.terminate(); let w; try { w = new Worker(URL.createObjectURL(new Blob(['ml', 'bench', 'study'].map(k => $('#src-' + k).textContent + '\n'), { type: 'text/javascript' }))); } catch { return local(); }
     this.w = w; const ask = (cmd, args) => new Promise((ok, no) => { w.onmessage = e => { const d = e.data; if (d.done) ok(d.done); else if (d.error) no(new Error(d.error)); else onstep(d.name, d.f); }; w.onerror = e => { e.preventDefault(); no(Object.assign(new Error('worker'), { worker: true })); }; w.postMessage({ cmd, args }); });
-    this.call = ask; return ask('fit', args).catch(e => { if (e.worker) return local(); throw e; });
+    this.call = ask; return ask(cmd, args).catch(e => { if (e.worker) return local(); throw e; });
   }
 };
 

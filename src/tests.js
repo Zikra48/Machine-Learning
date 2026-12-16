@@ -33,6 +33,7 @@ function runTests(ML) {
     near(C, '15. Ensemble variance, B = 10 and B = 20', [4 * (.2 + .8 / 10), 9 * (.1 + .9 / 20)], [1.12, 1.305]);
     const E = ML.eigSym([[3, 1], [1, 3]]); near(C, '16. Eigenvalues of [[3,1],[1,3]] and first share', [...E.values, E.values[0] / 6], [4, 2, 2 / 3]);
     const P = [[0, 0], [1, 0], [1, 1]], adj = [new Map([[1, 1]]), new Map([[0, 1], [2, 1]]), new Map([[1, 1]])]; near(C, '17. Graph and straight distance along the chain', [ML.dijkstra(adj, 0).d[2], ML.dist(P[0], P[2])], [2, Math.SQRT2]);
+    near(C, '10. Word model: 2 spam and 2 normal messages, add-one smoothing', [...ML.textFit([[0, 0], [0, 1], [1], [1, 2]], [1, 1, 0, 0], 3).w], [Math.log(4 / 7) - Math.log(1 / 6), Math.log(2 / 7) - Math.log(3 / 6), Math.log(1 / 7) - Math.log(2 / 6)]);
     const km = ML.kmeansFit([[1], [2], [8], [9]], 2, { centroids: [[1], [8]] }); near(C, '18. J from 2 to 1, centroids 1.5 and 8.5', [km.history[0].J, km.J, ...km.C.flat()], [2, 1, 1.5, 8.5]);
     near(C, '19. IoU with areas 100, 100 and overlap 60', ML.iou({ x: 0, y: 0, w: 10, h: 10 }, { x: 4, y: 0, w: 10, h: 10 }), 3 / 7);
   });
@@ -53,6 +54,13 @@ function runTests(ML) {
     const S = ML.covariance(X.map(v => [...v, v[0] * v[1]])), E = ML.eigSym(S); near(K, 'Eigenvectors satisfy Sv = λv', E.vectors.map((v, k) => ML.matvec(S, v).map((a, i) => a - E.values[k] * v[i])), range(3).map(() => [0, 0, 0]), 1e-9);
     const h = ML.kmeansFit(X, 4, { seed: 3 }).history; near(K, 'k-means: J never increases', h.every((s, i) => !i || s.J <= h[i - 1].J + 1e-9) ? 1 : 0, 1);
     const b = ML.logisticFit(X, y, { C: 1 }).beta, A = ML.augment(X), g = ML.crossEntropyGrad(A, y, b).map((v, j) => v * 60 + (j ? b[j] : 0)); near(K, 'Logistic regression: penalised gradient is zero', g, [0, 0, 0], 1e-7);
+  });
+  const J = 'Text and regression trees';
+  attempt(J, 'all', () => {
+    near(J, 'Words, money, numbers and links', ML.tokenise("Don’t pay £50 to 09061234567, see www.a.example &amp; go").map(q => q.word).join(' '), "don't pay <money> <number> to <long-number> see <link> go");
+    const s = 'Win £5 now', t = ML.tokenise(s); near(J, 'Each word keeps its place', t.map(q => s.slice(q.at, q.end)).join('|'), 'Win|£|5|now');
+    const r = ML.rng(3), x = range(40).map(() => [r()]), y = x.map(v => v[0] * 9 + r()), T = ML.treeFit(x, y, { depth: 1, criterion: 'mse' }).root, sse = a => ML.sum(a.map(v => (v - mean(a)) ** 2)), u = x.map(v => v[0]).sort((a, b) => a - b), best = Math.min(...range(39).map(i => { const c = (u[i] + u[i + 1]) / 2; return sse(y.filter((_, k) => x[k][0] <= c)) + sse(y.filter((_, k) => x[k][0] > c)); }));
+    near(J, 'Regression tree finds the cut with the least squared error', sse(y.filter((_, k) => x[k][0] <= T.s)) + sse(y.filter((_, k) => x[k][0] > T.s)), best, 1e-9);
   });
   const G = 'Edge cases';
   attempt(G, 'all', () => {
